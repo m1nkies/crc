@@ -1,8 +1,17 @@
-VERSIUNE = "V3"
+VERSIUNE = "V4"
 POLINOM_CRC8 = "100000111"  # x^8 + x^2 + x + 1 (CRC-8 standard / 0x07)
 GRAD_CRC8 = 8
 CARACTERE_BINARE = frozenset("01")
 CARACTERE_HEX = frozenset("0123456789abcdefABCDEF")
+
+POLINOAME_CRC8: tuple[dict[str, str], ...] = (
+    {"id": "crc8-std", "nume": "CRC-8 Standard / SMBus", "hex": "0x07", "binar": "100000111"},
+    {"id": "dvb-s2", "nume": "CRC-8 DVB-S2", "hex": "0xD5", "binar": "111010101"},
+    {"id": "poly-31", "nume": "CRC-8 (0x31 · Maxim / NRSC-5)", "hex": "0x31", "binar": "100110001"},
+    {"id": "poly-2f", "nume": "CRC-8 (0x2F · AUTOSAR)", "hex": "0x2F", "binar": "100101111"},
+    {"id": "poly-9b", "nume": "CRC-8 (0x9B · CDMA2000)", "hex": "0x9B", "binar": "110011011"},
+    {"id": "poly-1d", "nume": "CRC-8 (0x1D · SAE-J1850)", "hex": "0x1D", "binar": "100011101"},
+)
 
 
 def normalizeaza_spatii(valoare: str) -> str:
@@ -120,6 +129,34 @@ def formateaza_polinom_hex(generator: str) -> str:
     """Returneaza reprezentarea hex standard CRC (fara bitul MSB implicit)."""
     valideaza_generator(generator, verifica_lsb=False)
     return binar_la_hex(generator[1:])
+
+
+def formateaza_polinom_expresie(generator: str) -> str:
+    """Returneaza reprezentarea algebrica a polinomului generator (ex. x^8 + x^2 + x + 1)."""
+    valideaza_generator(generator, verifica_lsb=False)
+    grad = len(generator) - 1
+    termeni: list[str] = []
+    for index, bit in enumerate(generator):
+        if bit != "1":
+            continue
+        putere = grad - index
+        if putere == 0:
+            termeni.append("1")
+        elif putere == 1:
+            termeni.append("x")
+        else:
+            termeni.append(f"x^{putere}")
+    return " + ".join(termeni)
+
+
+def text_la_binar(text: str) -> str:
+    """Converteste un sir de text (UTF-8) in reprezentare binara (8 biti per octet)."""
+    if not isinstance(text, str):
+        raise ValueError("Textul de intrare trebuie sa fie un sir de caractere (str).")
+    if not text:
+        raise ValueError("Textul de intrare nu poate fi gol.")
+    octeti = text.encode("utf-8")
+    return "".join(f"{octet:08b}" for octet in octeti)
 
 
 def valideaza_generator(
